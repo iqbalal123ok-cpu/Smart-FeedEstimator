@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart-Feed Estimator v3.9 - Professional Analyst</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --green-dark: #064e3b; 
+        --green-mid: #10b981; 
+        --green-deep: #065f46;
+        --amber: #d97706; 
+        --amber-light: #fffbeb; 
+        --blue: #0284c7; 
+        --blue-light: #f0f9ff;
+        --purple: #7c3aed; 
+        --purple-light: #f5f3ff; 
+        --red: #dc2626; 
+        --red-light: #fef2f2;
+        --text: #1e293b; 
+        --text-sec: #64748b; 
+        --bg: #f8fafc; 
+        --surface: #ffffff;
+        --border: #e2e8f0; 
+        --radius: 20px; 
+        --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+    }
+
+    /* THEME: SOFT DARK MODE */
+    .dark-mode {
+        --bg: #020617;
+        --surface: #0f172a;
+        --text: #ffffff;
+        --text-sec: #94a3b8;
+        --border: #1e293b;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        --green-mid: #10b981;
+        --blue-light: rgba(255, 255, 255, 0.05);
+        --purple-light: rgba(255, 255, 255, 0.05);
+        --amber-light: rgba(16, 185, 129, 0.1);
+        --red-light: rgba(220, 38, 38, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+        font-family: 'Plus Jakarta Sans', sans-serif; 
+        background: var(--bg); 
+        color: var(--text); 
+        line-height: 1.6; 
+        transition: background 0.3s ease, color 0.3s ease; 
+    }
+
+    /* AUTH SYSTEM UI */
+    #auth-screen {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.9)), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&q=80&w=1600');
+        background-size: cover; background-position: center;
+        display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 20px;
+    }
+    .auth-card { 
+        background: rgba(255, 255, 255, 0.95); padding: 45px; border-radius: 30px; 
+        width: 100%; max-width: 420px; text-align: center; backdrop-filter: blur(15px); 
+    }
+    .auth-card h2 { color: #064e3b; margin-bottom: 10px; font-weight: 800; }
+
+    /* LAYOUT COMPONENTS */
+    #main-app { display: none; padding: 25px; max-width: 1300px; margin: auto; }
+    
+    .header { 
+        display: flex; justify-content: space-between; align-items: center; 
+        margin-bottom: 30px; background: var(--surface); padding: 20px 25px; 
+        border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); 
+    }
+
+    .theme-toggle { 
+        cursor: pointer; font-size: 20px; background: var(--surface); border: 1px solid var(--border); 
+        padding: 10px; border-radius: 14px; display: flex; align-items: center; justify-content: center; 
+        transition: 0.3s; margin-left: 15px; color: var(--green-mid); 
+    }
+
+    .tabs { 
+        display: flex; gap: 10px; margin-bottom: 25px; background: var(--surface); 
+        padding: 8px; border-radius: 20px; border: 1px solid var(--border); overflow-x: auto; 
+    }
+    .tab { 
+        flex: 1; padding: 14px 22px; border: none; background: none; cursor: pointer; 
+        border-radius: 16px; font-weight: 700; color: var(--text-sec); white-space: nowrap; 
+        transition: 0.3s; font-size: 13px; 
+    }
+    .tab.active { background: var(--green-deep); color: white; box-shadow: 0 10px 15px -3px rgba(6, 78, 59, 0.3); }
+
+    .panel { display: none; animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+    .panel.active { display: grid; grid-template-columns: 400px 1fr; gap: 30px; }
+    @media (max-width: 1000px) { .panel.active { grid-template-columns: 1fr; } }
+
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* CONTENT CARDS */
+    .card { 
+        background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); 
+        padding: 28px; margin-bottom: 25px; box-shadow: var(--shadow); position: relative; overflow: hidden; 
+    }
+    .card h3 { 
+        font-size: 12px; margin-bottom: 18px; text-transform: uppercase; letter-spacing: 2px; 
+        color: var(--green-mid); border-bottom: 2px solid var(--bg); padding-bottom: 10px; 
+    }
+    
+    .form-group { margin-bottom: 15px; text-align: left; }
+    label { display: block; font-size: 11px; font-weight: 800; color: var(--text-sec); margin-bottom: 6px; text-transform: uppercase; }
+    input { 
+        width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--border); 
+        background: var(--bg); color: var(--text); font-size: 14px; transition: 0.2s; 
+    }
+    input:focus { border-color: var(--green-mid); outline: none; }
+
+    .farm-branding { width: 100%; height: 160px; border-radius: 18px; object-fit: cover; margin-bottom: 20px; border: 1px solid var(--border); }
+
+    /* EXPLAINER TOOLS */
+    .formula-card { 
+        background: #0f172a; color: #38bdf8; padding: 20px; border-radius: 15px; 
+        font-family: 'Courier New', monospace; font-size: 16px; margin: 15px 0; 
+        text-align: center; border: 1px solid #334155; 
+    }
+
+    /* DASHBOARD ELEMENTS */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+    .stat-card { background: var(--surface); padding: 22px; border-radius: 22px; border: 1px solid var(--border); }
+    .stat-label { font-size: 10px; font-weight: 800; color: var(--text-sec); display: block; margin-bottom: 5px; }
+    .stat-val { font-size: 24px; font-weight: 800; color: var(--green-mid); }
+
+    .profit-display { 
+        padding: 30px; border-radius: 24px; border-left: 10px solid var(--green-deep); 
+        background: #ecfdf5; margin-top: 25px; 
+    }
+    .dark-mode .profit-display { background: rgba(16, 185, 129, 0.1); border-left-color: var(--green-mid); }
+
+    .profit-box { padding: 20px; border-radius: 18px; margin-top: 15px; border: 1px solid transparent; }
+    .purple-mode { background: var(--purple-light); border-color: var(--purple); color: #4c1d95; }
+    .blue-mode { background: var(--blue-light); border-color: var(--blue); color: #0c4a6e; }
+    .dark-mode .purple-mode { color: var(--purple); }
+    .dark-mode .blue-mode { color: var(--blue); }
+
+    .alert-box { padding: 15px; border-radius: 12px; font-size: 13px; margin-top: 15px; border-left: 6px solid transparent; font-weight: 600; }
+
+    /* CALC LOG TABLE */
+    .calc-container { background: #0f172a; border-radius: 12px; padding: 15px; margin-top: 15px; max-height: 250px; overflow-y: auto; border: 1px solid var(--border); }
+    .calc-table { width: 100%; border-collapse: collapse; font-family: monospace; font-size: 11px; color: #10b981; }
+    .calc-table th { color: #fff; text-align: left; padding-bottom: 8px; border-bottom: 1px solid #334155; }
+    .calc-table td { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+    /* HISTORY & PROFILE */
+    .profile-pic { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 4px solid var(--green-mid); margin: 0 auto 15px; display: block; background: var(--bg); }
+    .file-input-wrapper { position: relative; overflow: hidden; display: inline-block; width: 100%; text-align: center; }
+    .file-input-wrapper input[type=file] { font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; }
+
+    .history-item { 
+        padding: 15px; border: 1px solid var(--border); border-radius: 12px; 
+        margin-bottom: 10px; display: flex; justify-content: space-between; 
+        align-items: center; background: var(--surface); 
+    }
+    .history-actions { display: flex; gap: 8px; }
+
+    /* BUTTONS */
+    .btn { width: 100%; padding: 16px; border: none; border-radius: 15px; font-weight: 700; cursor: pointer; transition: 0.3s; font-size: 15px; }
+    .btn-primary { background: var(--green-deep); color: white; }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-2px); }
+    .btn-outline { background: transparent; color: var(--text); border: 2px solid var(--border); margin-top: 10px; }
+    .btn-sm { padding: 8px 12px; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; }
+    .btn-load { background: var(--blue); color: white; }
+    .btn-delete-single { background: var(--red-light); color: var(--red); border: 1px solid var(--red); }
+</style>
+</head>
+<body>
+
+<div id="auth-screen">
+    <div class="auth-card" id="login-form">
+        <div style="font-size: 50px; margin-bottom: 10px;">🚜</div>
+        <h2>Smart-Feed Estimator</h2>
+        <p style="color: #64748b; margin-bottom: 20px;">Manajemen aset ternak berbasis sains.</p>
+        <div class="form-group"><label>Username</label><input type="text" id="l-user"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="l-pass"></div>
+        <button class="btn btn-primary" onclick="login()">Masuk Sekarang</button>
+        <button class="btn btn-outline" onclick="toggleAuth()">Daftar Akun Baru</button>
+    </div>
+    <div class="auth-card" id="reg-form" style="display: none;">
+        <h2>Registrasi Akun</h2>
+        <div class="form-group"><label>Username Baru</label><input type="text" id="r-user"></div>
+        <div class="form-group"><label>Password Baru</label><input type="password" id="r-pass"></div>
+        <button class="btn btn-primary" onclick="register()">Buat Akun</button>
+        <button class="btn btn-outline" onclick="toggleAuth()">Kembali</button>
+    </div>
+</div>
+
+<div id="main-app">
+    <header class="header">
+        <div style="display: flex; align-items: center;">
+            <img id="header-pp" src="https://ui-avatars.com/api/?name=Admin&background=064e3b&color=fff" style="width: 48px; height: 48px; border-radius: 50%; margin-right: 15px; object-fit: cover; border: 2px solid var(--green-mid);">
+            <div>
+                <h1 style="font-size: 22px; font-weight: 800;">Smart-Feed <span style="color:var(--green-mid)">Estimator</span></h1>
+                <p style="font-size: 11px; color: var(--text-sec);">Analis: <b id="display-user">Admin</b></p>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center;">
+            <button class="theme-toggle" onclick="toggleTheme()" id="theme-icon">🌙</button>
+            <button class="btn" style="width: auto; background: var(--red-light); color: var(--red); padding: 8px 15px; margin-left: 15px; font-size: 12px; border-radius: 10px;" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+        <button class="tab" onclick="switchTab('visual')">📈 Kalkulasi Detail</button>
+        <button class="tab" onclick="switchTab('trend')">📉 Tren Global</button>
+        <button class="tab" onclick="switchTab('history')">📜 Riwayat</button>
+        <button class="tab" onclick="switchTab('account')">👤 Akun</button>
+    </div>
+
+    <div class="panel active" id="panel-dashboard">
+        <div class="sidebar">
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&q=80&w=800" class="farm-branding">
+                <h3>🧬 Parameter Biologis</h3>
+                <div class="form-group">
+                    <label>Jenis Ternak</label>
+                    <input type="text" id="type" value="Sapi Brahman" oninput="hitung()">
+                    <small style="font-size: 10px; color: var(--text-sec);">Nama berpengaruh pada karkas (Sapi=50%, Lain=42%).</small>
+                </div>
+                <div class="form-group">
+                    <label>Harga Jual /kg (Rp)</label>
+                    <input type="number" id="market_price" value="130000" oninput="hitung()">
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                    <div class="form-group"><label>Laju Awal (V1)</label><input type="number" id="v1" value="1.0" step="0.1" oninput="hitung()"></div>
+                    <div class="form-group"><label>Laju Akhir (V2)</label><input type="number" id="v2" value="2.0" step="0.1" oninput="hitung()"></div>
+                </div>
+                <div class="form-group"><label>Durasi (Minggu)</label><input type="number" id="dt" value="4" oninput="hitung()"></div>
+            </div>
+            <div class="card">
+                <h3>💸 Operasional Pakan</h3>
+                <div class="form-group"><label>Total Pakan (kg)</label><input type="number" id="feed" value="20" oninput="hitung()"></div>
+                <div class="form-group"><label>Harga Pakan /kg</label><input type="number" id="feed_price" value="6000" oninput="hitung()"></div>
+            </div>
+            <button class="btn btn-primary" onclick="saveData()">💾 Simpan Analisis</button>
+        </div>
+
+        <div class="main-content">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">TOTAL PERTUMBUHAN</span>
+                    <div class="stat-val" id="res-weight">0 kg</div>
+                    <p style="font-size: 10px; color: var(--text-sec);">Akumulasi massa hidup (Integral).</p>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">DAGING MURNI (KARKAS)</span>
+                    <div class="stat-val" id="res-carcass">0 kg</div>
+                    <p style="font-size: 10px; color: var(--text-sec);">Berat daging tanpa tulang.</p>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">FCR (EFISIENSI)</span>
+                    <div class="stat-val" id="res-fcr">0</div>
+                    <p style="font-size: 10px; color: var(--text-sec);">Efisiensi konversi pakan.</p>
+                </div>
+                <div class="stat-card" style="background:var(--amber-light); border-color: #1e293b;">
+                    <span class="stat-label" style="color: #10b981;">PROYEKSI +4 MG</span>
+                    <div class="stat-val" id="res-proj" style="color: #10b981;">0 kg</div>
+                    <p style="font-size: 10px; color: #64748b var(--amber);">Estimasi bulan depan.</p>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+                <div class="profit-box purple-mode"><span class="stat-label">ESTIMASI JUAL DAGING</span><div class="stat-val" id="res-meat-value" style="font-size: 26px;">Rp 0</div></div>
+                <div class="profit-box blue-mode"><span class="stat-label">ESTIMASI JUAL HIDUP</span><div class="stat-val" id="res-live-value" style="font-size: 26px;">Rp 0</div></div>
+            </div>
+
+            <div class="profit-display">
+                <span class="stat-label" style="color: var(--green-deep)">LABA BERSIH (AFTER FEED)</span>
+                <div id="res-profit-net" style="font-size: 42px; font-weight: 900; color: var(--green-deep);">Rp 0</div>
+                <div id="health-alert" class="alert-box">Menganalisis...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel" id="panel-visual">
+        <div class="sidebar">
+            <div class="card" style="background: var(--green-dark); color: white;">
+                <h3>🔬 Kalkulus Integral Trapesium</h3>
+                <p style="font-size: 11px; opacity: 0.9;">Menghitung volume pertumbuhan nyata antar segmen waktu.</p>
+                <div class="formula-card">W = ∫₀ᵗ [v₁ + (v₂-v₁) * (t/Δt)] dt</div>
+                <div style="font-size: 11px; line-height: 1.6; margin-bottom: 15px;">
+                    <b style="color: var(--green-mid);">DEFINISI VARIABEL:</b><br>
+                    • <b>W:</b> Total Pertumbuhan Akumulatif (kg)<br>
+                    • <b>v₁:</b> Laju Pertumbuhan awal observasi<br>
+                    • <b>v₂:</b> Laju Pertumbuhan akhir observasi<br>
+                    • <b>dt:</b> Durasi pengamatan (Minggu)
+                </div>
+                <div class="calc-container">
+                    <table class="calc-table">
+                        <thead><tr><th>Minggu</th><th>Laju</th><th>+Δ Berat</th></tr></thead>
+                        <tbody id="log-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="card">
+                <h3>📈 Grafik Pertumbuhan Kumulatif</h3>
+                <div style="height: 400px; position: relative;"><canvas id="mainChart"></canvas></div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="card" style="background: var(--blue-light); border: none; margin: 0;">
+                    <h4 style="color: var(--blue); font-size: 14px; margin-bottom: 10px;">🟢 Penjelasan Garis</h4>
+                    <p style="font-size: 12px; color: var(--text-sec);">Garis hijau merepresentasikan massa tubuh yang terbentuk. Semakin curam grafiknya, semakin tinggi efektivitas nutrisi pakan Anda.</p>
+                </div>
+                <div class="card" style="background: var(--surface); border-color: var(--green-mid); margin: 0;">
+                    <h4 style="color: var(--green-mid); font-size: 14px; margin-bottom: 10px;">📐 Presisi Numerik</h4>
+                    <p style="font-size: 12px; color: var(--text-sec);">Sistem membagi durasi menjadi 20 bagian trapesium. Ini jauh lebih akurat dibanding rata-rata kasar karena menangkap fluktuasi laju.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel" id="panel-trend">
+        <div class="sidebar">
+            <div class="card" style="background: var(--green-deep); color: white;">
+                <h3>📊 Performa Kolektif</h3>
+                <div id="trend-summary-box" style="margin-top: 20px; padding: 15px; border-radius: 12px; background: rgba(255,255,255,0.1);">
+                    <span class="stat-label" style="color: #fff;">INDIKATOR TREN</span>
+                    <div id="trend-status-text" style="font-size: 18px; font-weight: 800;">Butuh data...</div>
+                </div>
+                <p style="font-size: 11px; margin-top: 15px; opacity: 0.8;">Memantau apakah manajemen antar batch semakin efisien atau menurun.</p>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="card">
+                <h3>📈 Grafik Tren (Berat & Laba Antar Batch)</h3>
+                <div style="height: 400px;"><canvas id="trendChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel" id="panel-history" style="grid-template-columns: 1fr;">
+        <div class="card">
+            <h3>📜 Daftar Riwayat Analisis</h3>
+            <p style="font-size: 13px; color: var(--text-sec); margin-bottom: 15px;">Gunakan tombol <b>Muat</b> untuk mengembalikan data analisis ke dashboard.</p>
+            <div id="history-list"></div>
+            <button class="btn btn-outline" style="color:var(--red); border-color:var(--red); width: 250px; margin: 20px auto 0; display: block;" onclick="clearHistory()">🗑️ Bersihkan Database</button>
+        </div>
+    </div>
+
+    <div class="panel" id="panel-account">
+        <div class="sidebar">
+            <div class="card">
+                <h3>🖼️ Profil Pengguna</h3>
+                <img id="acc-pp-preview" src="https://ui-avatars.com/api/?name=Admin&background=064e3b&color=fff" class="profile-pic">
+                <div class="file-input-wrapper">
+                    <button class="btn btn-outline">Ambil Foto Baru</button>
+                    <input type="file" id="pp-upload" accept="image/*" onchange="handleFileUpload(event)">
+                </div>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="card">
+                <h3>🔐 Pengaturan Keamanan</h3>
+                <div class="form-group"><label>Username</label><input type="text" id="acc-user" disabled></div>
+                <div class="form-group"><label>Password Baru</label><input type="password" id="acc-new-pass" placeholder="••••••••"></div>
+                <button class="btn btn-primary" onclick="updatePass()">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let mainChart = null, trendChart = null, currentResult = {};
+
+    // --- THEME ENGINE ---
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+        const isDark = document.body.classList.contains('dark-mode');
+        document.getElementById('theme-icon').innerText = isDark ? '🌤' : '‧₊˚ ⏾. ⋅';
+        localStorage.setItem('sf_theme', isDark ? 'dark' : 'light');
+        if(mainChart) renderChart(); 
+        if(trendChart) renderTrendChart();
+    }
+
+    // --- ACCOUNT & PP ENGINE ---
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const base64 = e.target.result;
+                updateUserData('pp', base64);
+                document.getElementById('header-pp').src = base64;
+                document.getElementById('acc-pp-preview').src = base64;
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function updateUserData(key, val) {
+        const u = localStorage.getItem('sf_session_v39');
+        let users = JSON.parse(localStorage.getItem('sf_users_v39') || '[]');
+        users = users.map(x => x.username === u ? {...x, [key]: val} : x);
+        localStorage.setItem('sf_users_v39', JSON.stringify(users));
+    }
+
+    function updatePass() {
+        const p = document.getElementById('acc-new-pass').value;
+        if(p) { updateUserData('password', p); alert("Berhasil!"); }
+    }
+
+    // --- AUTH LOGIC ---
+    function toggleAuth() {
+        const isLogin = document.getElementById('login-form').style.display !== 'none';
+        document.getElementById('login-form').style.display = isLogin ? 'none' : 'block';
+        document.getElementById('reg-form').style.display = isLogin ? 'block' : 'none';
+    }
+
+    function register() {
+        const u = document.getElementById('r-user').value.trim(), p = document.getElementById('r-pass').value.trim();
+        if(!u || !p) return alert("Isi data!");
+        let users = JSON.parse(localStorage.getItem('sf_users_v39') || '[]');
+        if(users.find(x => x.username === u)) return alert("User sudah ada!");
+        users.push({username: u, password: p, pp: null});
+        localStorage.setItem('sf_users_v39', JSON.stringify(users));
+        alert("Berhasil!"); toggleAuth();
+    }
+
+    function login() {
+        const u = document.getElementById('l-user').value, p = document.getElementById('l-pass').value;
+        let users = JSON.parse(localStorage.getItem('sf_users_v39') || '[]');
+        if(users.find(x => x.username === u && x.password === p) || (u==='admin' && p==='123')) {
+            localStorage.setItem('sf_session_v39', u); startApp();
+        } else alert("Login Gagal!");
+    }
+
+    function startApp() {
+        const u = localStorage.getItem('sf_session_v39');
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        document.getElementById('display-user').innerText = u;
+        document.getElementById('acc-user').value = u;
+        
+        let users = JSON.parse(localStorage.getItem('sf_users_v39') || '[]');
+        const user = users.find(x => x.username === u);
+        if(user && user.pp) { 
+            document.getElementById('header-pp').src = user.pp; 
+            document.getElementById('acc-pp-preview').src = user.pp; 
+        }
+
+        if(localStorage.getItem('sf_theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('theme-icon').innerText = '🌤';
+        }
+        hitung(); loadHistory();
+    }
+
+    function logout() { localStorage.removeItem('sf_session_v39'); location.reload(); }
+
+    // --- CORE CALCULATION ---
+    function switchTab(id) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.getAttribute('onclick').includes(id)));
+        document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + id));
+        if(id === 'visual') setTimeout(renderChart, 100);
+        if(id === 'trend') setTimeout(renderTrendChart, 100);
+    }
+
+    function hitung() {
+        const type = document.getElementById('type').value, mPrice = parseFloat(document.getElementById('market_price').value) || 0,
+              v1 = parseFloat(document.getElementById('v1').value) || 0, v2 = parseFloat(document.getElementById('v2').value) || 0,
+              dt = parseFloat(document.getElementById('dt').value) || 1, feed = parseFloat(document.getElementById('feed').value) || 0,
+              fPrice = parseFloat(document.getElementById('feed_price').value) || 0;
+
+        const carcassRatio = type.toLowerCase().includes('sapi') ? 0.50 : 0.42;
+        const n = 20, h = dt / n;
+        let weight = 0, points = [], logHtml = "";
+
+        for (let i = 0; i <= n; i++) {
+            let t = i * h, v = v1 + (v2 - v1) * (t / dt), area = 0;
+            if (i > 0) { area = (points[i-1].v + v) / 2 * h; weight += area; }
+            points.push({t, v, area});
+            logHtml += `<tr><td>${t.toFixed(1)}</td><td>${v.toFixed(2)}</td><td>+${area.toFixed(3)}</td></tr>`;
+        }
+        const carcass = weight * carcassRatio, netProfit = (carcass * mPrice) - (feed * fPrice);
+        currentResult = { id: Date.now(), type, marketPrice: mPrice, v1, v2, dt, feed, feedPrice: fPrice, weight, carcass, netProfit, points };
+
+        document.getElementById('log-body').innerHTML = logHtml;
+        document.getElementById('res-weight').innerText = weight.toFixed(2) + ' kg';
+        document.getElementById('res-carcass').innerText = carcass.toFixed(2) + ' kg';
+        document.getElementById('res-fcr').innerText = (feed/weight || 0).toFixed(2);
+        document.getElementById('res-proj').innerText = (weight + (v2*4)).toFixed(2) + ' kg';
+        document.getElementById('res-meat-value').innerText = 'Rp ' + Math.round(carcass * mPrice).toLocaleString();
+        document.getElementById('res-live-value').innerText = 'Rp ' + Math.round(weight * mPrice).toLocaleString();
+        document.getElementById('res-profit-net').innerText = 'Rp ' + Math.round(netProfit).toLocaleString();
+
+        const box = document.getElementById('health-alert');
+        box.style.color = v2 < v1 ? '#ef4444' : '#10b981';
+        box.innerText = v2 < v1 ? "⚠️ PERINGATAN: Laju pertumbuhan melambat." : "✅ OPTIMAL: Kondisi pertumbuhan sehat.";
+    }
+
+    function renderChart() {
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        if(mainChart) mainChart.destroy();
+        let cum = 0, data = currentResult.points.map((p, i) => {
+            if(i === 0) return 0;
+            cum += (currentResult.points[i-1].v + p.v) / 2 * (p.t - currentResult.points[i-1].t);
+            return cum;
+        });
+        mainChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: currentResult.points.map(p => "Mg " + p.t.toFixed(1)),
+                datasets: [{ label: 'Akumulasi Berat', data: data, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', fill: true, tension: 0.4 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    function renderTrendChart() {
+        const u = localStorage.getItem('sf_session_v39'), history = JSON.parse(localStorage.getItem('sf_data_v39_' + u) || []);
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        if(trendChart) trendChart.destroy();
+        if(history.length === 0) return;
+
+        trendChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: history.map((h, i) => `#${i+1}`),
+                datasets: [
+                    { label: 'Berat (kg)', data: history.map(h => h.weight), borderColor: '#10b981' },
+                    { label: 'Laba (Rp)', data: history.map(h => h.netProfit), borderColor: '#7c3aed' }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        const st = document.getElementById('trend-status-text');
+        if(history.length >= 2) {
+            const diff = history[history.length-1].weight - history[history.length-2].weight;
+            st.innerText = diff > 0 ? "📈 MENINGKAT" : (diff < 0 ? "📉 MENURUN" : "➖ STABIL");
+        }
+    }
+
+    // --- DATA HANDLING ---
+    function saveData() {
+        const u = localStorage.getItem('sf_session_v39');
+        let history = JSON.parse(localStorage.getItem('sf_data_v39_' + u) || []);
+        history.push({ ...currentResult, date: new Date().toLocaleDateString() });
+        localStorage.setItem('sf_data_v39_' + u, JSON.stringify(history));
+        alert("Berhasil!"); loadHistory();
+    }
+
+    function loadHistory() {
+        const u = localStorage.getItem('sf_session_v39'), history = JSON.parse(localStorage.getItem('sf_data_v39_' + u) || []);
+        document.getElementById('history-list').innerHTML = [...history].reverse().map((i) => `
+            <div class="history-item">
+                <div><b>${i.type}</b> <small>${i.date}</small><br><span style="color:var(--green-mid)">Rp ${Math.round(i.netProfit).toLocaleString()}</span></div>
+                <div class="history-actions">
+                    <button class="btn-sm btn-load" onclick="loadDetailById(${i.id})">Muat</button>
+                    <button class="btn-sm btn-delete-single" onclick="deleteSingleHistory(${i.id})">🗑️</button>
+                </div>
+            </div>
+        `).join('') || '<p style="text-align:center; padding:20px;">Belum ada data.</p>';
+    }
+
+    function loadDetailById(id) {
+        const u = localStorage.getItem('sf_session_v39'), history = JSON.parse(localStorage.getItem('sf_data_v39_' + u) || []);
+        const d = history.find(x => x.id === id);
+        if(!d) return;
+        document.getElementById('type').value = d.type;
+        document.getElementById('market_price').value = d.marketPrice;
+        document.getElementById('v1').value = d.v1; document.getElementById('v2').value = d.v2;
+        document.getElementById('dt').value = d.dt; document.getElementById('feed').value = d.feed;
+        document.getElementById('feed_price').value = d.feedPrice;
+        hitung(); switchTab('dashboard');
+    }
+
+    function deleteSingleHistory(id) {
+        if(!confirm("Hapus data ini?")) return;
+        const u = localStorage.getItem('sf_session_v39');
+        let history = JSON.parse(localStorage.getItem('sf_data_v39_' + u) || []);
+        history = history.filter(x => x.id !== id);
+        localStorage.setItem('sf_data_v39_' + u, JSON.stringify(history));
+        loadHistory();
+        if(document.getElementById('panel-trend').classList.contains('active')) renderTrendChart();
+    }
+
+    function clearHistory() { 
+        if(confirm("Hapus semua?")) { localStorage.removeItem('sf_data_v39_' + localStorage.getItem('sf_session_v39')); loadHistory(); }
+    }
+
+    window.onload = () => { if(localStorage.getItem('sf_session_v39')) startApp(); };
+</script>
+</body>
+</html>
